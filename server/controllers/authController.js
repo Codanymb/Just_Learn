@@ -5,6 +5,7 @@ const emailValidator = require ("email-validator");
 const {db} = require ("../database/db");
 const bodyparser = require ("body-parser");
 const { use } = require("react");
+const bcrypt = require("bcrypt");
 
 const password_validator = (password) => {
     const schema = new passwordValidator();
@@ -54,6 +55,7 @@ const register = async (req, res) =>{
     });
 };
 
+
 const login = (req, res)=>{
     const {email, password} =  req.body;
 
@@ -90,6 +92,66 @@ const login = (req, res)=>{
     });
 };
 
+const UpdateProfile = (req, res) => {
+    
+    const id = req.params.id;
+    const { first_name, last_name, email, password,profile_picture, bio} = req.body;
+
+    bcrypt.hash(password, 10, (err, hashedPass) =>{
+        if(err){
+            return res.status(500).json({msg: "Password hasing failed"});
+        }
+
+        const update_query = `UPDATE users
+    SET first_name =?, last_name =? , email =?, password =?, profile_picture =?, bio=? WHERE id =?`;
+
+    db.run( update_query,
+        [first_name,last_name, email, hashedPass, profile_picture, bio, id],
+
+        function(err){
+            if(err){
+                console.error("Database error: ", err.message);
+                return res.status(500).json ({msg: "Internal server error", error: err.message});
+            }
+
+            if(this.changes === 0){
+                return res.status(404).json({
+                    msg: "User does not exist", status : false
+                });
+            }
+            res.json({msg: "Profile updated", status: true});
+        }
+    );
+    })
+
+    
+};
+
+const deleteProfile = (req, res) => {
+    const id = req.user.id; 
+
+    const deleteQuery = "DELETE FROM users WHERE id = ?";
+
+    db.run(deleteQuery, [id], function (err) {
+        if (err) {
+            return res.status(500).json({
+                error: "Failed to delete",
+                msg: err.message
+            });
+        }
+
+        if (this.changes === 0) {
+            return res.status(404).json({
+                message: "Profile not found"
+            });
+        }
+
+        return res.status(200).json({
+            message: "Profile deleted successfully"
+        });
+    });
+};
+
 process.on('SIGNT', ()=>{
     db.close((err)=>{
         if(err){
@@ -101,5 +163,5 @@ process.on('SIGNT', ()=>{
 });
 
 module.exports={
-    register,login
+    register,login, UpdateProfile, deleteProfile
 };

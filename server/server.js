@@ -27,4 +27,4 @@ const db = new sqlite3.Database("./Just.db", sqlite3.OPEN_READWRITE, (err)=>{
     }
 });
 
-app.use("api/auth", authRoute);
+app.use("/api/auth", authRoute);
